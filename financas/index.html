@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Finanças da casa</title>
-<meta name="claude:search" content="Aplicativo de finanças da família para o celular: mostra quanto sai no mês, as contas mensais, os gastos planejados e os gastos do dia a dia. A pessoa fala ou digita algo como “mercado 230” e o gasto entra na hora, separado por categoria. Visual de app bancário com faixa verde escura no topo, barra de proporção do mês e abas no rodapé. Também chamado de controle de gastos, orçamento doméstico ou planilha financeira.">
+<meta name="claude:search" content="Aplicativo de finanças da família para o celular: mostra quanto entra e quanto sai no mês, com um resumo do resultado, as receitas, as contas mensais, os gastos planejados e os gastos do dia a dia. A pessoa fala ou digita algo como “mercado 230” e o gasto entra na hora, separado por categoria. Visual de app bancário com faixa verde escura no topo, barra de proporção do mês e abas no rodapé. Também chamado de controle de gastos, orçamento doméstico ou planilha financeira.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#00463c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,7 +28,7 @@ h1,h2,.big{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;margin:0}
 .ib{width:44px;height:44px;border-radius:22px;border:0;background:rgba(230,245,200,.12);color:var(--lime);font-size:22px;cursor:pointer}
 .ib:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 .lbl{font-size:14px;opacity:.8;margin-top:18px}
-.big{font-size:clamp(40px,12vw,56px);line-height:1.05;white-space:nowrap;letter-spacing:-.02em}
+h2.res{font-size:clamp(26px,7vw,34px);margin-top:6px}.big{font-size:clamp(40px,12vw,56px);line-height:1.05;white-space:nowrap;letter-spacing:-.02em}
 .stk{display:flex;height:14px;border-radius:7px;overflow:hidden;background:rgba(230,245,200,.15);margin:18px 0 12px}
 .stk i{display:block;height:100%;transition:width .5s}
 .leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 16px;font-size:14px}
@@ -68,7 +68,7 @@ h2{font-size:24px;line-height:1.1;margin:18px 0 10px}
 .ghost{width:100%;height:48px;margin:14px 0;border-radius:14px;border:1.5px dashed var(--line);background:none;color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
 .empty{color:var(--mut);padding:18px 0}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-.tabs a{flex:1;max-width:213px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;color:var(--mut);text-decoration:none;font-size:12px;font-weight:500;min-height:58px}
+.tabs a{flex:1;max-width:128px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;color:var(--mut);text-decoration:none;font-size:12px;font-weight:500;min-height:58px}
 .tabs a[aria-current]{color:var(--ink)}
 .tabs a[aria-current] svg{color:var(--bar)}
 .tabs svg{width:24px;height:24px}
@@ -112,12 +112,16 @@ h2{font-size:24px;line-height:1.1;margin:18px 0 10px}
   </section>
 
   <section id="contas"><h2>Contas mensais</h2><div id="contasDyn"><p class="empty">Carregando…</p></div></section>
+  <section id="resumo"><div id="resumoDyn"><p class="empty">Carregando…</p></div></section>
+  <section id="receitas"><h2>Receitas</h2><div id="receitasDyn"><p class="empty">Carregando…</p></div></section>
   <section id="planos"><h2>Gastos planejados</h2><div id="planosDyn"><p class="empty">Carregando…</p></div></section>
 </main>
 
 <nav class="tabs">
   <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Dia a dia</a>
+  <a href="#resumo" data-v="resumo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resumo</a>
   <a href="#contas" data-v="contas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Contas</a>
+  <a href="#receitas" data-v="receitas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Receitas</a>
   <a href="#planos" data-v="planos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg>Planos</a>
 </nav>
 
@@ -154,9 +158,10 @@ const STATUS=['Sem orçamento','Estimado','Orçado','Pago'];
 const FORMS={
  diario:{t:'Gasto do dia',f:[['desc','Descrição','text'],['cat','Categoria','sel',CN],['valor','Valor (R$)','money',1],['data','Data','date',1]]},
  contas:{t:'Conta mensal',f:[['nome','Nome','text',1],['tipo','Tipo','sel',TIPOS],['valor','Valor por mês (R$)','money',1],['parcelas','Parcelas restantes (vazio se não tiver)','int'],['obs','Observações','text']]},
+ receitas:{t:'Receita mensal',f:[['pessoa','Pessoa','text',1],['fonte','Fonte','text',1],['valor','Valor por mês (R$)','money',1],['obs','Observações','text']]},
  gastos:{t:'Gasto planejado',f:[['nome','Item','text',1],['cat','Categoria','sel',['Pessoal','Casa']],['valor','Valor (R$), vazio se ainda não sabe','money'],['status','Status','sel',STATUS],['obs','Observações','text']]}};
 
-const S={diario:null,contas:null,gastos:null,cfg:{},names:{},me:null,m:new Date(),view:'hoje',fail:false};
+const S={diario:null,contas:null,gastos:null,receitas:null,cfg:{},names:{},me:null,m:new Date(),view:'hoje',fail:false};
 S.m.setDate(1);
 let db=null,user=null,dict=null,undo=null,pv=null,catPick=null;
 const use=n=>window.claude&&window.claude.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
@@ -190,17 +195,18 @@ function dayLabel(s){
 const ym=()=>S.m.getFullYear()+'-'+pad(S.m.getMonth()+1);
 const mesDia=()=>(S.diario||[]).filter(d=>String(d.data||'').startsWith(ym()));
 const sum=(a,k='valor')=>a.reduce((x,d)=>x+num(d[k]),0);
+const renda=()=>S.receitas&&S.receitas.length?sum(S.receitas):num(S.cfg.renda);
 
 function hero(){
   $('#mes').textContent=MESES[S.m.getMonth()][0].toUpperCase()+MESES[S.m.getMonth()].slice(1)+' de '+S.m.getFullYear();
-  const c=sum(S.contas||[]),d=sum(mesDia()),t=c+d,r=num(S.cfg.renda),sob=r-t,base=Math.max(t,r)||1;
+  const c=sum(S.contas||[]),d=sum(mesDia()),t=c+d,r=renda(),sob=r-t,base=Math.max(t,r)||1;
   $('#tot').textContent=fmt(t);
   const seg=[[c,'#e6f5c8','Contas fixas'],[d,'#ff6f59','Dia a dia']];
   if(r&&sob>0)seg.push([sob,'rgba(230,245,200,.35)','Sobra']);
   $('#stk').innerHTML=seg.map(s=>`<i style="width:${(s[0]/base*100).toFixed(2)}%;background:${s[1]}"></i>`).join('');
   let leg=seg.slice(0,2).map(s=>`<div><span class="dot" style="background:${s[1]}"></span>${s[2]}<b>${fmt(s[0])}</b></div>`).join('');
-  leg+=r?`<div><span class="dot" style="background:rgba(230,245,200,.35)"></span>${sob>=0?'Sobra da renda':'Falta para fechar'}<b class="${sob<0?'neg':''}">${fmt(Math.abs(sob))}</b></div>`
-        :`<div><span class="dot" style="background:rgba(230,245,200,.35)"></span>Renda do mês<b><a href="#contas" style="color:inherit">Informar</a></b></div>`;
+  leg+=r?`<div><span class="dot" style="background:rgba(230,245,200,.35)"></span>${sob>=0?'Sobra das receitas':'Falta para fechar'}<b class="${sob<0?'neg':''}">${fmt(Math.abs(sob))}</b></div>`
+        :`<div><span class="dot" style="background:rgba(230,245,200,.35)"></span>Receitas do mês<b><a href="#receitas" style="color:inherit">Informar</a></b></div>`;
   $('#leg').innerHTML=leg;
 }
 const row=(k,id,n,sub,v,vs)=>`<button class="row" data-k="${k}" data-id="${esc(id)}"><span class="n">${n}<small>${sub}</small></span><span class="v">${v}${vs?`<small>${vs}</small>`:''}</span></button>`;
@@ -226,7 +232,6 @@ function vContas(){
   if(S.contas===null){$('#contasDyn').innerHTML=`<p class="empty">${S.fail?'Não foi possível carregar os dados.':'Carregando…'}</p>`;return}
   const C=S.contas,par=C.filter(c=>num(c.parcelas)>0),saldo=par.reduce((x,c)=>x+num(c.valor)*num(c.parcelas),0);
   let h=`<div class="figs"><div class="fig2"><span>Total por mês</span><b>${fmt(sum(C))}</b></div><div class="fig2"><span>Saldo parcelado a pagar</span><b>${fmt(saldo)}</b></div></div>`;
-  h+=`<button class="row" id="renda"><span class="n">Renda mensal da casa<small>Usada para calcular quanto sobra no mês</small></span><span class="v">${S.cfg.renda?fmt(S.cfg.renda):'<span class="sub">Informar</span>'}</span></button>`;
   h+=bars(TIPOS.map(t=>[t,sum(C.filter(c=>c.tipo===t))]).filter(x=>x[1]>0));
   const sem=C.filter(c=>(c.tipo==='Empréstimo'||c.tipo==='Financiamento')&&!num(c.parcelas)).length;
   if(sem)h+=`<p class="sub">${sem} empréstimo${sem>1?'s':''} ou financiamento${sem>1?'s':''} sem parcelas restantes: toque para preencher e ver o saldo.</p>`;
@@ -246,7 +251,50 @@ function vPlanos(){
   h+=`<button class="ghost" data-new="gastos">+ Novo item</button>`;
   $('#planosDyn').innerHTML=h;
 }
-function render(){hero();vHoje();vContas();vPlanos()}
+function vReceitas(){
+  if(S.receitas===null){$('#receitasDyn').innerHTML=`<p class="empty">${S.fail?'Não foi possível carregar os dados.':'Carregando…'}</p>`;return}
+  const R=S.receitas;
+  let h=`<div class="figs"><div class="fig2"><span>Total por mês</span><b>${fmt(sum(R))}</b></div><div class="fig2"><span>Fontes de renda</span><b>${R.length}</b></div></div>`;
+  if(!R.length)h+=`<p class="empty">Nenhuma receita cadastrada. Toque em “+ Nova receita”.</p>`;
+  const ps=[...new Set(R.map(x=>x.pessoa||'Sem nome'))];
+  if(ps.length>1)h+=bars(ps.map(p=>[p,sum(R.filter(x=>(x.pessoa||'Sem nome')===p))]).sort((a,b)=>b[1]-a[1]));
+  for(const p of ps){const it=R.filter(x=>(x.pessoa||'Sem nome')===p).sort((a,b)=>num(b.valor)-num(a.valor));
+    h+=`<div class="day"><span>${esc(p)}</span><span>${fmt(sum(it))}/mês</span></div>`;
+    h+=it.map(x=>row('receitas',x.id,esc(x.fonte),esc(x.obs||'Mensal'),fmt(x.valor))).join('');}
+  h+=`<button class="ghost" data-new="receitas">+ Nova receita</button>`;
+  $('#receitasDyn').innerHTML=h;
+}
+function vResumo(){
+  if(S.contas===null||S.receitas===null){$('#resumoDyn').innerHTML=`<p class="empty">${S.fail?'Não foi possível carregar os dados.':'Carregando…'}</p>`;return}
+  const r=renda(),C=S.contas,c=sum(C),dL=mesDia(),d=sum(dL),out=c+d,res=r-out,G=S.gastos||[];
+  const mes=MESES[S.m.getMonth()];
+  let h=`<p class="sub">Resumo de ${mes} de ${S.m.getFullYear()}</p>`;
+  h+=r?`<h2 class="res">${res>=0?`Sobram ${fmt(res)} em ${mes}`:`Faltam ${fmt(-res)} para fechar ${mes}`}</h2>`:`<h2 class="res">Cadastre as receitas para ver o resultado do mês</h2>`;
+  h+=`<div class="figs"><div class="fig2"><span>Receitas</span><b>${fmt(r)}</b></div><div class="fig2"><span>Saídas</span><b>${fmt(out)}</b></div>
+   <div class="fig2"><span>Resultado do mês</span><b class="${res<0?'err':''}">${res<0?'−':''}${fmt(Math.abs(res))}</b></div>
+   <div class="fig2"><span>Contas fixas sobre as receitas</span><b class="${r&&c/r>1?'err':''}">${r?Math.round(c/r*100)+'%':'—'}</b></div></div>`;
+  h+=`<div class="day"><span>Para onde vai o dinheiro</span><span>${fmt(out)}</span></div>`;
+  h+=bars([...TIPOS.map(t=>[t,sum(C.filter(x=>x.tipo===t))]),['Dia a dia ('+mes+')',d]].filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(([n,v])=>[n,v,out?Math.round(v/out*100)+'%':'']));
+  const R=S.receitas;if(R.length){const ps=[...new Set(R.map(x=>x.pessoa||'Sem nome'))];
+    h+=`<div class="day"><span>De onde vem</span><span>${fmt(r)}</span></div>`;
+    h+=bars(ps.map(p=>[p,sum(R.filter(x=>(x.pessoa||'Sem nome')===p))]).sort((a,b)=>b[1]-a[1]).map(([n,v])=>[n,v,Math.round(v/r*100)+'%']));}
+  if(dL.length){const bc={};dL.forEach(x=>bc[x.cat||'Outros']=(bc[x.cat||'Outros']||0)+num(x.valor));
+    const top=Object.entries(bc).sort((a,b)=>b[1]-a[1])[0];
+    h+=`<p class="sub">No dia a dia, o maior gasto de ${mes} é ${esc(top[0])}: ${fmt(top[1])}.</p>`;}
+  const par=C.filter(x=>num(x.parcelas)>0),saldo=par.reduce((x,y)=>x+num(y.valor)*num(y.parcelas),0);
+  const falta=sum(G.filter(g=>g.status!=='Pago')),sv=G.filter(g=>g.valor==null||g.valor==='').length;
+  h+=`<div class="day"><span>Compromissos à frente</span><span></span></div>`;
+  h+=`<div class="figs"><div class="fig2"><span>Saldo parcelado a pagar</span><b>${fmt(saldo)}</b></div><div class="fig2"><span>Planos ainda a pagar</span><b>${fmt(falta)}</b></div></div>`;
+  const notas=[];
+  const semP=C.filter(x=>(x.tipo==='Empréstimo'||x.tipo==='Financiamento')&&!num(x.parcelas)).length;
+  if(semP)notas.push(`${semP} empréstimo${semP>1?'s':''} ou financiamento${semP>1?'s':''} sem parcelas restantes: o saldo real é maior que o mostrado.`);
+  if(sv)notas.push(`${sv} plano${sv>1?'s':''} ainda sem valor.`);
+  if(r&&res>0&&falta>0)notas.push(`Guardando toda a sobra deste mês, os planos levariam cerca de ${Math.ceil(falta/res)} meses.`);
+  if(r&&res<0)notas.push(`Com o mês no negativo, os planos ainda não cabem no orçamento. Os cartões somam ${fmt(sum(C.filter(x=>x.tipo==='Cartão de crédito')))} por mês.`);
+  h+=notas.map(n=>`<p class="sub">${n}</p>`).join('');
+  $('#resumoDyn').innerHTML=h;
+}
+function render(){hero();vHoje();vResumo();vContas();vReceitas();vPlanos()}
 
 const asked=new Set();
 function names(ids){
@@ -311,7 +359,6 @@ $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)close()});
 $('#sf').addEventListener('submit',async e=>{
   e.preventDefault();if(!cur)return;
-  if(cur.k==='renda'){$('#fr').click();return}
   const F=FORMS[cur.k],d=cur.it?{...cur.it}:{};delete d.id;
   for(const[f,l,ty,req]of F.f){
     const raw=$('#f_'+f).value.trim();let v=raw;
@@ -326,21 +373,13 @@ $('#sf').addEventListener('submit',async e=>{
 document.addEventListener('click',e=>{
   const r=e.target.closest('.row[data-k]');if(r){openForm(r.dataset.k,r.dataset.id);return}
   const n=e.target.closest('[data-new]');if(n){openForm(n.dataset.new);return}
-  if(e.target.closest('#renda'))openRenda();
 });
-function openRenda(){
-  cur={k:'renda'};
-  $('#sf').innerHTML=`<h2>Renda mensal da casa</h2><label for="f_r">Valor (R$)</label><input id="f_r" inputmode="decimal" value="${S.cfg.renda?esc(num(S.cfg.renda).toLocaleString('pt-BR',{minimumFractionDigits:2})):''}"><p class="err" id="ferr"></p><div class="acts"><button type="button" class="btn del" id="fx" style="color:var(--ink)!important">Cancelar</button><button type="button" class="btn" id="fr">Salvar</button></div>`;
-  $('#ov').classList.add('on');$('#fx').onclick=close;
-  $('#fr').onclick=async()=>{const raw=$('#f_r').value.trim(),v=raw?parseMoney(raw):null;if(raw&&v==null){$('#ferr').textContent='Valor inválido.';return}
-    try{await put('config/geral',{...S.cfg,renda:v});close();toast('Renda salva')}catch{$('#ferr').textContent=failMsg}};
-}
 
 // Navegação
 $('#prev').onclick=()=>{S.m.setMonth(S.m.getMonth()-1);render()};
 $('#next').onclick=()=>{S.m.setMonth(S.m.getMonth()+1);render()};
 function route(){
-  const h=location.hash.slice(1);S.view=['hoje','contas','planos'].includes(h)?h:'hoje';
+  const h=location.hash.slice(1);S.view=['hoje','resumo','contas','receitas','planos'].includes(h)?h:'hoje';
   document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id===S.view));
   document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===S.view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 }
@@ -353,9 +392,9 @@ route();render();
   if(!db){S.fail=true;const b=$('#banner');b.style.display='block';b.textContent='Entre na sua conta Claude para ver e salvar os dados da família.';render();return}
   try{S.me=user&&user.id?await user.id():null}catch{}
   const timer=setTimeout(()=>{if(S.diario===null||S.contas===null){S.fail=true;render()}},10000);
-  const sub=(name)=>db.collection(name).onSnapshot(s=>{S[name]=s.docs.map(d=>({id:d.id,...d.data()}));S.fail=false;if(S.diario&&S.contas&&S.gastos)clearTimeout(timer);render()},()=>{S.fail=true;render()});
-  sub('diario');sub('contas');sub('gastos');
-  db.doc('config/geral').onSnapshot(s=>{S.cfg=s.exists?{...s.data()}:{};hero();vContas()},()=>{});
+  const sub=(name)=>db.collection(name).onSnapshot(s=>{S[name]=s.docs.map(d=>({id:d.id,...d.data()}));S.fail=false;if(S.diario&&S.contas&&S.gastos&&S.receitas)clearTimeout(timer);render()},()=>{S.fail=true;render()});
+  sub('diario');sub('contas');sub('gastos');sub('receitas');
+  db.doc('config/geral').onSnapshot(s=>{S.cfg=s.exists?{...s.data()}:{};hero();vResumo()},()=>{});
 })();
 
 // Voz (onde o navegador permite)
