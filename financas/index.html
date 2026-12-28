@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Finanças da casa</title>
-<meta name="claude:search" content="Aplicativo de finanças da família para o celular: mostra quanto entra e quanto sai no mês, com um resumo do resultado, as receitas, as contas mensais, os gastos planejados e os gastos do dia a dia. A pessoa fala ou digita algo como “mercado 230” e o gasto entra na hora, separado por categoria. Visual de app bancário com faixa verde escura no topo, barra de proporção do mês e abas no rodapé. Também chamado de controle de gastos, orçamento doméstico ou planilha financeira.">
+<meta name="claude:search" content="Aplicativo de finanças da família para o celular: mostra quanto entra e quanto sai no mês, com um resumo do resultado, os saldos devedores, as contas vencidas, as receitas, as contas mensais, os gastos planejados e os gastos do dia a dia. A pessoa fala ou digita algo como “mercado 230” e o gasto entra na hora, separado por categoria. Visual de app bancário com faixa verde escura no topo, barra de proporção do mês e abas no rodapé. Também chamado de controle de gastos, orçamento doméstico ou planilha financeira.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#00463c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -153,11 +153,14 @@ const CATS=[
  ['Lazer',/cinema|passeio|viagem|\bbar\b|show|presente|parque/],
  ['Outros',/$^/]];
 const CN=CATS.map(c=>c[0]);
-const TIPOS=['Empréstimo','Cartão de crédito','Financiamento','Despesa fixa'];
+const TIPOS=['Cheque especial','Empréstimo','Cartão de crédito','Financiamento','Despesa fixa'];
+const resta=c=>num(c.saldo)>0?num(c.saldo):num(c.parcelas)>0?num(c.valor)*num(c.parcelas):0;
+const casa=c=>/apartamento|im[oó]vel/i.test(c.nome||'');
+const subC=(c,t)=>{const o=c.obs||(num(c.parcelas)?`Faltam ${c.parcelas} parcelas`:t);return /vencid/i.test(o)?`<span class="err">${esc(o)}</span>`:esc(o)};
 const STATUS=['Sem orçamento','Estimado','Orçado','Pago'];
 const FORMS={
  diario:{t:'Gasto do dia',f:[['desc','Descrição','text'],['cat','Categoria','sel',CN],['valor','Valor (R$)','money',1],['data','Data','date',1]]},
- contas:{t:'Conta mensal',f:[['nome','Nome','text',1],['tipo','Tipo','sel',TIPOS],['valor','Valor por mês (R$)','money',1],['parcelas','Parcelas restantes (vazio se não tiver)','int'],['obs','Observações','text']]},
+ contas:{t:'Conta mensal',f:[['nome','Nome','text',1],['tipo','Tipo','sel',TIPOS],['valor','Valor por mês (R$)','money',1],['parcelas','Parcelas restantes (vazio se não tiver)','int'],['saldo','Saldo devedor (R$), se souber','money'],['obs','Observações','text']]},
  receitas:{t:'Receita mensal',f:[['pessoa','Pessoa','text',1],['fonte','Fonte','text',1],['valor','Valor por mês (R$)','money',1],['obs','Observações','text']]},
  gastos:{t:'Gasto planejado',f:[['nome','Item','text',1],['cat','Categoria','sel',['Pessoal','Casa']],['valor','Valor (R$), vazio se ainda não sabe','money'],['status','Status','sel',STATUS],['obs','Observações','text']]}};
 
@@ -230,14 +233,14 @@ function vHoje(){
 }
 function vContas(){
   if(S.contas===null){$('#contasDyn').innerHTML=`<p class="empty">${S.fail?'Não foi possível carregar os dados.':'Carregando…'}</p>`;return}
-  const C=S.contas,par=C.filter(c=>num(c.parcelas)>0),saldo=par.reduce((x,c)=>x+num(c.valor)*num(c.parcelas),0);
-  let h=`<div class="figs"><div class="fig2"><span>Total por mês</span><b>${fmt(sum(C))}</b></div><div class="fig2"><span>Saldo parcelado a pagar</span><b>${fmt(saldo)}</b></div></div>`;
+  const C=S.contas,saldo=C.reduce((x,c)=>x+resta(c),0);
+  let h=`<div class="figs"><div class="fig2"><span>Total por mês</span><b>${fmt(sum(C))}</b></div><div class="fig2"><span>Saldo devedor total</span><b>${fmt(saldo)}</b></div></div>`;
   h+=bars(TIPOS.map(t=>[t,sum(C.filter(c=>c.tipo===t))]).filter(x=>x[1]>0));
-  const sem=C.filter(c=>(c.tipo==='Empréstimo'||c.tipo==='Financiamento')&&!num(c.parcelas)).length;
-  if(sem)h+=`<p class="sub">${sem} empréstimo${sem>1?'s':''} ou financiamento${sem>1?'s':''} sem parcelas restantes: toque para preencher e ver o saldo.</p>`;
+  const sem=C.filter(c=>(c.tipo==='Empréstimo'||c.tipo==='Financiamento')&&!resta(c)).length;
+  if(sem)h+=`<p class="sub">${sem} empréstimo${sem>1?'s':''} ou financiamento${sem>1?'s':''} sem parcelas ou saldo devedor: toque para preencher.</p>`;
   for(const t of TIPOS){const it=C.filter(c=>c.tipo===t).sort((a,b)=>num(b.valor)-num(a.valor));if(!it.length)continue;
-    h+=`<div class="day"><span>${t}</span><span>${fmt(sum(it))}/mês</span></div>`;
-    h+=it.map(c=>row('contas',c.id,esc(c.nome),esc(c.obs||(num(c.parcelas)?`Faltam ${c.parcelas} parcelas`:t)),fmt(c.valor),num(c.parcelas)?'resta '+fmt(num(c.valor)*num(c.parcelas)):'')).join('');}
+    h+=`<div class="day"><span>${t}</span><span>${sum(it)?fmt(sum(it))+'/mês':'devendo '+fmt(it.reduce((x,c)=>x+resta(c),0))}</span></div>`;
+    h+=it.map(c=>row('contas',c.id,esc(c.nome),subC(c,t),num(c.valor)?fmt(c.valor):'<span class="sub">sem parcela</span>',resta(c)?'deve '+fmt(resta(c)):'')).join('');}
   h+=`<button class="ghost" data-new="contas">+ Nova conta</button>`;
   $('#contasDyn').innerHTML=h;
 }
@@ -281,15 +284,17 @@ function vResumo(){
   if(dL.length){const bc={};dL.forEach(x=>bc[x.cat||'Outros']=(bc[x.cat||'Outros']||0)+num(x.valor));
     const top=Object.entries(bc).sort((a,b)=>b[1]-a[1])[0];
     h+=`<p class="sub">No dia a dia, o maior gasto de ${mes} é ${esc(top[0])}: ${fmt(top[1])}.</p>`;}
-  const par=C.filter(x=>num(x.parcelas)>0),saldo=par.reduce((x,y)=>x+num(y.valor)*num(y.parcelas),0);
+  const saldo=C.reduce((x,y)=>x+resta(y),0),fora=C.filter(x=>!casa(x)).reduce((x,y)=>x+resta(y),0);
   const falta=sum(G.filter(g=>g.status!=='Pago')),sv=G.filter(g=>g.valor==null||g.valor==='').length;
   h+=`<div class="day"><span>Compromissos à frente</span><span></span></div>`;
-  h+=`<div class="figs"><div class="fig2"><span>Saldo parcelado a pagar</span><b>${fmt(saldo)}</b></div><div class="fig2"><span>Planos ainda a pagar</span><b>${fmt(falta)}</b></div></div>`;
+  h+=`<div class="figs"><div class="fig2"><span>Dívidas fora o apartamento</span><b>${fmt(fora)}</b></div><div class="fig2"><span>Saldo devedor total</span><b>${fmt(saldo)}</b></div><div class="fig2"><span>Planos ainda a pagar</span><b>${fmt(falta)}</b></div></div>`;
   const notas=[];
-  const semP=C.filter(x=>(x.tipo==='Empréstimo'||x.tipo==='Financiamento')&&!num(x.parcelas)).length;
-  if(semP)notas.push(`${semP} empréstimo${semP>1?'s':''} ou financiamento${semP>1?'s':''} sem parcelas restantes: o saldo real é maior que o mostrado.`);
+  const semP=C.filter(x=>(x.tipo==='Empréstimo'||x.tipo==='Financiamento')&&!resta(x)).length;
+  const venc=C.filter(x=>/vencid/i.test(x.obs||''));
+  if(venc.length)notas.unshift(`<span class="err">Contas vencidas: ${venc.map(x=>esc(x.nome)+' ('+fmt(x.valor)+')').join(', ')}.</span>`);
+  if(semP)notas.push(`${semP} empréstimo${semP>1?'s':''} ou financiamento${semP>1?'s':''} sem parcelas ou saldo devedor: o saldo real é maior que o mostrado.`);
   if(sv)notas.push(`${sv} plano${sv>1?'s':''} ainda sem valor.`);
-  if(r&&res>0&&falta>0)notas.push(`Guardando toda a sobra deste mês, os planos levariam cerca de ${Math.ceil(falta/res)} meses.`);
+  if(r&&res>0&&falta>0)notas.push(`Guardando toda a sobra deste mês, os planos levariam cerca de ${Math.ceil(falta/res)} ${Math.ceil(falta/res)>1?'meses':'mês'}.`);
   if(r&&res<0)notas.push(`Com o mês no negativo, os planos ainda não cabem no orçamento. Os cartões somam ${fmt(sum(C.filter(x=>x.tipo==='Cartão de crédito')))} por mês.`);
   h+=notas.map(n=>`<p class="sub">${n}</p>`).join('');
   $('#resumoDyn').innerHTML=h;
